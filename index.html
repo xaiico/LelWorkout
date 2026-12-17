@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+
+<title>My Workout</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 25px 16px;
+  background: #000;
+  color: #f5f5f5;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 620px;
+  margin: auto;
+}
+
+h1 {
+  font-size: 27px;
+  margin-bottom: 5px;
+}
+
+.subtitle {
+  color: #888;
+  font-size: 13px;
+  margin-bottom: 26px;
+}
+
+.stats, .day {
+  background: #080808;
+  border: 1px solid #252525;
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 15px;
+}
+
+.stats {
+  border-color: #633333;
+}
+
+.stats strong {
+  color: #ffaaaa;
+}
+
+.progress-bg {
+  height: 7px;
+  background: #242424;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+.progress {
+  height: 100%;
+  width: 0%;
+  background: #ffaaaa;
+  transition: .3s;
+}
+
+.day {
+  transition: border .2s;
+}
+
+.day:hover {
+  border-color: #ffaaaa;
+}
+
+.day h2 {
+  font-size: 17px;
+  margin: 0 0 6px;
+}
+
+.type {
+  color: #ffaaaa;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+
+.exercise {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 0;
+  border-top: 1px solid #222;
+}
+
+.exercise label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.exercise input {
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border: 1px solid #555;
+  border-radius: 5px;
+  background: #080808;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.exercise input:checked {
+  background: #ffaaaa;
+  border-color: #ffaaaa;
+}
+
+.exercise input:checked::after {
+  content: "✓";
+  display: block;
+  color: #000;
+  text-align: center;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.exercise span {
+  color: #aaa;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rest {
+  color: #888;
+  font-size: 13px;
+  padding: 8px 0;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  background: #050505;
+  border: 1px solid #ffaaaa;
+  color: #ffaaaa;
+  border-radius: 10px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:hover {
+  background: #291515;
+}
+
+footer {
+  text-align: center;
+  color: #666;
+  font-size: 12px;
+  margin-top: 22px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>My Workout</h1>
+<p class="subtitle">WEEKLY SCHEDULE · LELAND FRIENDLY</p>
+
+<div class="stats">
+  <strong>Weekly progress</strong>
+  <p id="count">0 / 4 workout days completed</p>
+  <div class="progress-bg">
+    <div class="progress" id="bar"></div>
+  </div>
+</div>
+
+<div id="schedule"></div>
+
+<button onclick="resetWeek()">RESET WEEK</button>
+
+<footer>
+  Stay consistent. Progress at your own pace.
+  <br><br>
+  Use a sturdy, non-wheeled chair. Stop if anything hurts.
+</footer>
+
+</div>
+
+<script>
+const days = [
+  {
+    name: "Monday",
+    type: "ARMS",
+    exercises: [
+      ["Wall push-ups", "2 × 6"],
+      ["Seated arm raises", "2 × 8"],
+      ["Shoulder blade squeezes", "2 × 8"],
+      ["Palm presses", "2 × 8 · 5 sec"]
+    ]
+  },
+  {
+    name: "Tuesday",
+    type: "LEGS",
+    exercises: [
+      ["Seated knee extensions", "2 × 8 / leg"],
+      ["Seated marches", "2 × 10 / leg"],
+      ["Supported calf raises", "2 × 8"],
+      ["Chair sit-to-stands", "2 × 5"]
+    ]
+  },
+  {
+    name: "Wednesday",
+    type: "REST",
+    exercises: []
+  },
+  {
+    name: "Thursday",
+    type: "ARMS",
+    exercises: [
+      ["Wall push-ups", "2 × 6"],
+      ["Seated arm circles", "2 × 8"],
+      ["Shoulder blade squeezes", "2 × 8"],
+      ["Palm presses", "2 × 8 · 5 sec"]
+    ]
+  },
+  {
+    name: "Friday",
+    type: "LEGS",
+    exercises: [
+      ["Seated knee extensions", "2 × 8 / leg"],
+      ["Seated marches", "2 × 10 / leg"],
+      ["Supported calf raises", "2 × 8"],
+      ["Chair sit-to-stands", "2 × 5"]
+    ]
+  },
+  {
+    name: "Saturday",
+    type: "REST",
+    exercises: []
+  },
+  {
+    name: "Sunday",
+    type: "REST",
+    exercises: []
+  }
+];
+
+let completed = JSON.parse(
+  localStorage.getItem("lelandWorkoutProgress") || "{}"
+);
+
+function render() {
+  const schedule = document.getElementById("schedule");
+  schedule.innerHTML = "";
+
+  days.forEach((day, index) => {
+    let html = `
+      <div class="day">
+        <h2>${day.name}</h2>
+        <div class="type">${day.type}</div>
+    `;
+
+    if (!day.exercises.length) {
+      html += `<div class="rest">Rest and recovery day</div>`;
+    } else {
+      day.exercises.forEach((exercise, i) => {
+        const key = `${index}-${i}`;
+
+        html += `
+          <div class="exercise">
+            <label>
+              <input type="checkbox"
+                ${completed[key] ? "checked" : ""}
+                onchange="toggle('${key}', this.checked)">
+              ${exercise[0]}
+            </label>
+            <span>${exercise[1]}</span>
+          </div>
+        `;
+      });
+    }
+
+    html += `</div>`;
+    schedule.innerHTML += html;
+  });
+
+  updateProgress();
+}
+
+function toggle(key, checked) {
+  completed[key] = checked;
+
+  localStorage.setItem(
+    "lelandWorkoutProgress",
+    JSON.stringify(completed)
+  );
+
+  updateProgress();
+}
+
+function updateProgress() {
+  let count = days.filter((day, index) =>
+    day.exercises.length > 0 &&
+    day.exercises.every((_, i) => completed[`${index}-${i}`])
+  ).length;
+
+  document.getElementById("count").textContent =
+    `${count} / 4 workout days completed`;
+
+  document.getElementById("bar").style.width =
+    `${count / 4 * 100}%`;
+}
+
+function resetWeek() {
+  if (confirm("Reset all progress?")) {
+    completed = {};
+    localStorage.removeItem("lelandWorkoutProgress");
+    render();
+  }
+}
+
+render();
+</script>
+
+</body>
+</html>
